@@ -1,3 +1,4 @@
+import {calendarWeek,calendarText} from './calendar.mjs';
 import {key,localDay,status,validate,decode,view,demo,agenda} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
 let tasks=[],editing=null;
@@ -7,8 +8,14 @@ function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textCo
 function date(value){const [y,m,d]=value.split('-').map(Number);return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium'}).format(new Date(y,m-1,d,12));}
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
 function edit(t){editing=t.id;for(const f of fields)e(f).value=t[f];e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
+function renderCalendar(today=localDay()){
+ const week=calendarWeek(tasks,e('calendar-day').value,today),count=week?.items.length??0;
+ e('calendar-export').disabled=!count;
+ e('calendar-summary').textContent=week?`${date(week.start)} a ${date(week.end)} · ${count===1?'1 entrega pendiente':`${count} entregas pendientes`}`:'Selecciona un día para elegir la semana.';
+}
 function render(){
  const today=localDay(), current=view(tasks,e('filter').value,today), active=view(tasks,'pending',today);
+ const calendar=e('calendar-title').closest('section');calendar.hidden=e('view').value!=='agenda';if(!calendar.hidden)renderCalendar(today);
  e('pending').textContent=active.length;e('late').textContent=tasks.filter(x=>status(x,today)==='overdue').length;e('done').textContent=tasks.length-active.length;
  e('next-title').textContent=active[0]?.title??'Tu lista está al día.';e('next-meta').textContent=active.length?`${active[0].course} · ${date(active[0].due)}`:'Añade una entrega para empezar.';
  e('items').replaceChildren();e('empty').hidden=!!current.length;e('empty').textContent=tasks.length?'No hay entregas con este estado. Elige otro filtro.':'Añade una entrega o carga ejemplos.';
@@ -37,4 +44,14 @@ for(const id of ['hero-add','cancel'])e(id).addEventListener('click',()=>{reset(
 e('filter').addEventListener('change',render);
 e('view').addEventListener('change',()=>{render();e('announce').textContent=e('view').value==='agenda'?'Agenda semanal activa.':'Vista de lista activa.';});
 e('demo').addEventListener('click',()=>{const used=new Set(tasks.map(x=>x.id)), examples=demo().filter(x=>!used.has(x.id));tasks.push(...examples);persist();e('filter').value='all';render();e('announce').textContent=examples.length?'Ejemplos añadidos.':'Los ejemplos ya están en la lista.';e('entregas').focus();});
+e('calendar-day').value=localDay();
+e('calendar-day').addEventListener('change',()=>renderCalendar());
+e('calendar-export').addEventListener('click',()=>{
+ const week=calendarWeek(tasks,e('calendar-day').value);
+ if(!week?.items.length){renderCalendar();return;}
+ const url=URL.createObjectURL(new Blob([calendarText(week.items)],{type:'text/calendar;charset=utf-8'}));
+ const link=node('a');link.href=url;link.download=`ruta-de-semestre-${week.start}.ics`;
+ document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ e('announce').textContent='Archivo de calendario preparado para descargar.';
+});
 window.addEventListener('focus',render);render();
