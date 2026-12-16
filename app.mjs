@@ -1,25 +1,25 @@
 import {calendarWeek,calendarText} from './calendar.mjs';
-import {key,localDay,status,validate,decode,view,demo,agenda} from './model.mjs';
-const e=id=>document.getElementById(id), fields=['title','course','due'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
+import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels} from './model.mjs';
+const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
 let tasks=[],editing=null;
 try{tasks=decode(localStorage.getItem(key));}catch{e('storage-warning').hidden=false;}
 function persist(){try{localStorage.setItem(key,JSON.stringify(tasks));}catch{e('storage-warning').hidden=false;}}
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function date(value){const [y,m,d]=value.split('-').map(Number);return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium'}).format(new Date(y,m-1,d,12));}
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
-function edit(t){editing=t.id;for(const f of fields)e(f).value=t[f];e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
+function edit(t){editing=t.id;for(const f of fields)e(f).value=f==='priority'?priorityOf(t):t[f];e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
 function renderCalendar(today=localDay()){
  const week=calendarWeek(tasks,e('calendar-day').value,today),count=week?.items.length??0;
  e('calendar-export').disabled=!count;
  e('calendar-summary').textContent=week?`${date(week.start)} a ${date(week.end)} · ${count===1?'1 entrega pendiente':`${count} entregas pendientes`}`:'Selecciona un día para elegir la semana.';
 }
 function render(){
- const today=localDay(), current=view(tasks,e('filter').value,today), active=view(tasks,'pending',today);
+ const today=localDay(), order=e('sort-order').value,current=view(tasks,e('filter').value,today,order), active=view(tasks,'pending',today);
  const calendar=e('calendar-title').closest('section');calendar.hidden=e('view').value!=='agenda';if(!calendar.hidden)renderCalendar(today);
  e('pending').textContent=active.length;e('late').textContent=tasks.filter(x=>status(x,today)==='overdue').length;e('done').textContent=tasks.length-active.length;
  e('next-title').textContent=active[0]?.title??'Tu lista está al día.';e('next-meta').textContent=active.length?`${active[0].course} · ${date(active[0].due)}`:'Añade una entrega para empezar.';
  e('items').replaceChildren();e('empty').hidden=!!current.length;e('empty').textContent=tasks.length?'No hay entregas con este estado. Elige otro filtro.':'Añade una entrega o carga ejemplos.';
- const groups=e('view').value==='agenda'?agenda(tasks,e('filter').value,today):[{key:'all',items:current}];
+ const groups=e('view').value==='agenda'?agenda(tasks,e('filter').value,today,order):[{key:'all',items:current}];
  for(const group of groups){
   if(!group.items.length)continue;
   if(group.key!=='all'){
@@ -29,19 +29,20 @@ function render(){
   const list=node('ul');list.setAttribute('role','list');e('items').append(list);
   for(const t of group.items){
   const st=status(t,today),li=node('li'),copy=node('div'),actions=node('div',null,'actions');
-  copy.append(node('span',states[st],'badge '+st),node(group.key==='all'?'h3':'h4',t.title,'task-title'),node('p',`${t.course} · ${date(t.due)}`));li.append(copy,actions);
+  copy.append(node('span',states[st],'badge '+st),node(group.key==='all'?'h3':'h4',t.title,'task-title'),node('p',`${t.course} · ${date(t.due)} · Prioridad ${priorityLabels[priorityOf(t)].toLowerCase()}`));li.append(copy,actions);
   for(const [label,action] of [[t.done?'Reabrir':'Completar',()=>{t.done=!t.done;persist();render();(e('items').querySelector(`[data-token="${CSS.escape(t.id)}"]`)??e('filter')).focus();e('announce').textContent=t.done?'Entrega completada.':'Entrega reabierta.';}],['Editar',()=>edit(t)]]){
    const b=node('button',label,'secondary');b.type='button';b.setAttribute('aria-label',`${label} ${t.title}`);if(label!=='Editar')b.dataset.token=t.id;b.addEventListener('click',action);actions.append(b);
   }list.append(li);
   }
  }
 }
-e('task-form').addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(fields.map(x=>[x,e(x).value.trim()]));if(!validate(data)){e('error').textContent='Revisa el título, el curso y la fecha.';return;}
+e('task-form').addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(fields.map(x=>[x,e(x).value.trim()]));if(!validate(data)){e('error').textContent='Revisa el título, el curso, la fecha y la prioridad.';return;}
  const old=tasks.find(t=>t.id===editing);if(old)Object.assign(old,data);else tasks.push({...data,id:crypto.randomUUID?.()??`${Date.now()}-${Math.random()}`,done:false});
  persist();reset();e('filter').value='all';render();e('title').focus();e('announce').textContent=old?'Cambios guardados.':'Entrega añadida.';
 });
 for(const id of ['hero-add','cancel'])e(id).addEventListener('click',()=>{reset();e('title').focus();});
 e('filter').addEventListener('change',render);
+e('sort-order').addEventListener('change',()=>{render();e('announce').textContent=e('sort-order').value==='priority'?'Orden por prioridad y fecha.':'Orden por fecha y prioridad.';});
 e('view').addEventListener('change',()=>{render();e('announce').textContent=e('view').value==='agenda'?'Agenda semanal activa.':'Vista de lista activa.';});
 e('demo').addEventListener('click',()=>{const used=new Set(tasks.map(x=>x.id)), examples=demo().filter(x=>!used.has(x.id));tasks.push(...examples);persist();e('filter').value='all';render();e('announce').textContent=examples.length?'Ejemplos añadidos.':'Los ejemplos ya están en la lista.';e('entregas').focus();});
 e('calendar-day').value=localDay();
