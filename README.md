@@ -10,3 +10,5 @@ Planeador independiente de entregas por curso. Permite añadir, editar, completa
 **Exportar al calendario:** en **Agenda semanal**, elige cualquier día de la semana y pulsa **Descargar .ics**. Se incluyen solo las entregas pendientes sin vencer de esa semana, sin importar el filtro visual. Son eventos de día completo. Importa el archivo en tu calendario: es una copia local, no una sincronización automática.
 
 **Prioridades:** al crear o editar una entrega, marca Alta, Normal o Baja. En **Orden**, puedes dejar la fecha primero o mostrar primero las entregas más prioritarias y, entre ellas, las más próximas. La agenda conserva el orden de las semanas y separa vencidas y completadas; la exportación .ics conserva sus fechas. Las entregas guardadas antes de esta función se muestran con prioridad Normal.
+
+**Filtro por curso:** combina «Curso de la lista» con Estado y Orden en la lista o la agenda. El resumen, la próxima entrega y el archivo de calendario siguen incluyendo todos los cursos. Al guardar una entrega o cargar ejemplos, se restablecen los filtros para que puedas ver el cambio.

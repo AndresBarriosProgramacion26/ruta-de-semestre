@@ -5,4 +5,4 @@
 .calendar-export label{display:block;max-width:100%;margin-block:.5rem}
 .calendar-export input{display:block;width:auto;max-width:100%;margin-top:.3rem}
 .calendar-export button:disabled{opacity:.6;cursor:not-allowed}
-@media(max-width:520px){.view-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.view-controls label:last-child{grid-column:1 / -1}.view-controls select{max-width:100%}}
+@media(max-width:520px){.view-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.view-controls label{min-width:0}.view-controls select{max-width:100%}}
