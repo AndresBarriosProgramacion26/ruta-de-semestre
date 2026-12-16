@@ -37,6 +37,11 @@ with serve() as url, sync_playwright() as playwright:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
+    export = page.get_by_role("button", name="Descargar .ics")
+    expect(export).to_be_hidden()
+    page.get_by_label("Vista").select_option("agenda")
+    expect(export).to_be_disabled()
+    page.get_by_label("Vista").select_option("list")
     page.get_by_role("button", name="Cargar ejemplos ficticios").click()
     expect(page.locator("#items li")).to_have_count(4)
     expect(page.locator("#items").get_by_role("heading", name="Mapa de conceptos")).to_be_visible()
@@ -48,13 +53,32 @@ with serve() as url, sync_playwright() as playwright:
     expect(page.get_by_role("heading", name="Completadas", exact=True)).to_be_visible()
     expect(page.get_by_role("heading", name="Esta semana ·", exact=False)).to_be_visible()
     expect(page.get_by_role("heading", name=re.compile(r"^Semana ·"))).to_be_visible()
+    expect(export).to_be_enabled()
+    with page.expect_download() as download:
+        export.press("Enter")
+    first = download.value
+    assert first.suggested_filename == "ruta-de-semestre-2026-12-14.ics"
+    data = first.path().read_bytes()
+    assert data.count(b"BEGIN:VEVENT\r\n") == 1
+    assert b"DTSTART;VALUE=DATE:20261218\r\n" in data
+    assert "Práctica de funciones".encode() in data
+    assert b"Mapa de conceptos" not in data
+    day = page.get_by_label("Día de la semana a exportar")
+    day.fill("2026-12-21")
+    expect(page.locator("#calendar-summary")).to_contain_text("1 entrega pendiente")
+    with page.expect_download() as download:
+        export.click()
+    assert download.value.suggested_filename == "ruta-de-semestre-2026-12-21.ics"
+    assert b"DTSTART;VALUE=DATE:20261221\r\n" in download.value.path().read_bytes()
+    day.fill("2026-12-16")
     page.get_by_label("Estado").select_option("pending")
     expect(page.locator("#items li")).to_have_count(3)
     expect(page.get_by_role("heading", name="Completadas", exact=True)).to_have_count(0)
     page.get_by_role("button", name="Completar Práctica de funciones").press("Enter")
     expect(page.locator("#items li")).to_have_count(2)
     expect(page.get_by_label("Estado")).to_be_focused()
-    expect(page.get_by_role("status")).to_have_text("Entrega completada.")
+    expect(page.locator("#announce")).to_have_text("Entrega completada.")
+    expect(export).to_be_disabled()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.reload()
     view.select_option("agenda")
@@ -64,4 +88,4 @@ with serve() as url, sync_playwright() as playwright:
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert not errors, errors
     browser.close()
-    print("Ruta: agenda, grupos, filtros, teclado, foco y datos persistentes a 390 px")
+    print("Ruta: agenda, grupos, filtros, teclado, foco y datos persistentes y descargas .ics a 390 px")
