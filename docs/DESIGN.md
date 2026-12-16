@@ -1,0 +1,4 @@
+# Ruta de Semestre: diseño
+Encabezado → próxima entrega → resumen → registro y lista → muestra. En móvil, el formulario se sitúa sobre la lista. **Guardar entrega** es la acción primaria del formulario; editar, completar y cargar ejemplo son secundarias. Sin tareas, la lista explica cómo empezar; sin resultados, apunta al selector. El foco se restaura al completar y el lector recibe el resultado. Tinta #251d39, fondo #fbf6ed y violeta #553482. Referencia: [botones de GOV.UK](https://design-system.service.gov.uk/components/button/).
+
+Próximos hitos: agrupar por curso y semana, vista de calendario, importación/exportación JSON con validación y confirmación, probar lector de pantalla en Android. Para cerrar la versión mayor: persistencia con copia restaurable y pruebas de edición, vencimientos y regreso de foco en dos tamaños.
