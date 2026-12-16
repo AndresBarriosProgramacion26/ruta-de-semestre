@@ -6,3 +6,5 @@ Planeador independiente de entregas por curso. Permite añadir, editar, completa
 - [Mapa de diseño y evolución](docs/DESIGN.md).
 
 **Agenda semanal:** cambia **Vista → Agenda semanal** para separar las entregas vencidas, las de cada semana (lunes a domingo) y las completadas. Puedes combinarla con cualquier filtro; no modifica las fechas ni el almacenamiento.
+
+**Exportar al calendario:** en **Agenda semanal**, elige cualquier día de la semana y pulsa **Descargar .ics**. Se incluyen solo las entregas pendientes sin vencer de esa semana, sin importar el filtro visual. Son eventos de día completo. Importa el archivo en tu calendario: es una copia local, no una sincronización automática.
