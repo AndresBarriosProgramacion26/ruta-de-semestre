@@ -14,3 +14,5 @@ Planeador independiente de entregas por curso. Permite añadir, editar, completa
 **Filtro por curso:** combina «Curso de la lista» con Estado y Orden en la lista o la agenda. El resumen, la próxima entrega y el archivo de calendario siguen incluyendo todos los cursos. Al guardar una entrega o cargar ejemplos, se restablecen los filtros para que puedas ver el cambio.
 
 **Copias y restauración:** descarga un JSON versionado con todas tus entregas, incluidas las completadas y las ocultas por los filtros. Para restaurar, abre **Copias y restauración**, selecciona el archivo y revisa el conteo antes de pulsar **Reemplazar mis entregas**. El archivo no se sube a ningún servidor; conserva una copia aparte si quieres mantener tu lista actual. Los JSON inválidos, incompatibles o de más de 2 MB no cambian la lista.
+
+**Vista por curso:** selecciona **Vista → Por curso** para ver las entregas agrupadas por curso, con conteo de las visibles. Los cursos se ordenan alfabéticamente y las entregas de cada curso respetan los filtros y el orden elegidos. El resumen y la próxima entrega se calculan sobre la lista completa; la exportación .ics sigue en Agenda semanal.
