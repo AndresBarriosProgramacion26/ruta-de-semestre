@@ -18,3 +18,5 @@ Planeador independiente de entregas por curso. Permite añadir, editar, completa
 **Vista por curso:** selecciona **Vista → Por curso** para ver las entregas agrupadas por curso, con conteo de las visibles. Los cursos se ordenan alfabéticamente y las entregas de cada curso respetan los filtros y el orden elegidos. El resumen y la próxima entrega se calculan sobre la lista completa; la exportación .ics sigue en Agenda semanal.
 
 **Vista mensual:** elige **Vista → Mes** para ver las entregas del mes ordenadas por día. Usa **Mes anterior**, **Mes siguiente** o **Volver a este mes**. Puedes filtrar y editar como en la lista; al guardar, se muestra el mes de la fecha elegida. Navegar entre meses no modifica las entregas y no cambia la exportación semanal.
+
+**Buscar una entrega:** escribe palabras del título o el curso, sin importar mayúsculas ni acentos vocálicos. La búsqueda se combina con los filtros y funciona en las cuatro vistas. No cambia el resumen, la copia JSON ni el calendario.

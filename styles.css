@@ -14,3 +14,4 @@
 .month-picker{border-block:1px solid var(--line);padding-block:.85rem;margin-block:.85rem 1rem}
 .month-picker h3{margin:0 0 .55rem;text-transform:capitalize}
 .month-picker button:disabled{opacity:.6;cursor:not-allowed}
+.search-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem .75rem;margin:.5rem 0 .75rem}.search-controls label{flex:1 1 13rem;min-width:0}.search-controls input{width:100%}.search-controls button:disabled{opacity:.65}
