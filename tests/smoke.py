@@ -172,7 +172,7 @@ with serve() as url, sync_playwright() as playwright:
         expect(backup.locator("#backup-status")).to_have_text("Copia restaurada: 1 entrega.")
         assert backup.evaluate("document.documentElement.scrollWidth === innerWidth")
         backup.reload()
-        expect(backup.get_by_role("heading", name="Entrega restaurada")).to_be_visible()
+        expect(backup.locator("#items").get_by_role("heading", name="Entrega restaurada")).to_be_visible()
         backup.close()
     assert not errors, errors
     browser.close()
