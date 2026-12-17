@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {validate,decode,status,view,demo,agenda} from '../model.mjs';
+import {validate,decode,status,view,demo,agenda,searchTasks} from '../model.mjs';
 const t={id:'x',title:'Entrega',course:'Curso',due:'2027-02-28',done:false};
 test('valida fecha y título',()=>{assert(validate(t));assert(!validate({...t,due:'2027-02-30'}));assert(!validate({...t,title:' '}));});
 test('mantiene vencidas en pendientes',()=>{const all=[t,{...t,id:'y',done:true}];assert.equal(status(t,'2027-03-01'),'overdue');assert.equal(view(all,'pending','2027-03-01').length,1);assert.equal(view(all,'done','2027-03-01').length,1);});
@@ -13,4 +13,15 @@ test('agenda separa vencidas y completadas y cruza año de lunes a domingo',()=>
  assert.deepEqual(groups[1].items.map(i=>i.id),['today','sun']);
  assert.deepEqual(agenda(tasks,'done','2026-12-31').map(g=>g.key),['done']);
  assert.equal(tasks[0].id,'late');assert.equal(agenda([],'all','2026-12-31').length,0);
+});
+
+test('busca por palabras en título y curso sin distinguir mayúsculas ni acentos vocálicos',()=>{
+ const rows=[{...t,title:'Álgebra aplicada',course:'Ingeniería de Sistemas',id:'match'},
+             {...t,title:'El año próximo',course:'Historia',id:'year'}];
+ assert.deepEqual(searchTasks(rows,'  APLICADA   ingenieria ').map(x=>x.id),['match']);
+ assert.deepEqual(searchTasks(rows,'an\u0303o').map(x=>x.id),['year']);
+ assert.deepEqual(searchTasks(rows,'ano'),[]);
+ assert.equal(searchTasks(rows,'  '),rows);
+ assert.deepEqual(searchTasks(rows,'matemáticas'),[]);
+ assert.equal(rows[0].title,'Álgebra aplicada');
 });
