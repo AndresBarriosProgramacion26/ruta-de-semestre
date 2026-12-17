@@ -1,7 +1,7 @@
 # Ruta de Semestre: diseño
 Encabezado → próxima entrega → resumen → registro y lista → muestra. En móvil, el formulario se sitúa sobre la lista. **Guardar entrega** es la acción primaria del formulario; editar, completar y cargar ejemplo son secundarias. Sin tareas, la lista explica cómo empezar; sin resultados, apunta al selector. El foco se restaura al completar y el lector recibe el resultado. Tinta #251d39, fondo #fbf6ed y violeta #553482. Referencia: [botones de GOV.UK](https://design-system.service.gov.uk/components/button/).
 
-Próximos hitos: agrupar por curso, vista de calendario, importación/exportación JSON con validación y confirmación, probar lector de pantalla en Android. Para cerrar la versión mayor: persistencia con copia restaurable y pruebas de edición, vencimientos y regreso de foco en dos tamaños.
+Próximos hitos: probar lector de pantalla en Android y explorar una vista de calendario mensual. Las copias locales, la agenda semanal y la agrupación por curso están disponibles.
 
 **Agenda semanal (disponible):** selector nativo «Vista», al lado de Estado; en móvil, los dos selectores quedan en una línea bajo el título. La agenda muestra Vencidas → semanas (lunes a domingo, identifica «Esta semana») → Completadas; cada grupo tiene encabezado y no aparecen grupos vacíos. Lista sigue siendo la vista inicial, y los filtros, los botones y el retorno de foco funcionan en ambas vistas. Las fechas del calendario se tratan como días civiles, no como horas UTC de entrega.
 
@@ -16,3 +16,5 @@ Próximos hitos: agrupar por curso, vista de calendario, importación/exportaci�
 - El JSON incluye solo campos de entrega y versión del formato. Antes de reemplazar la lista, se validan formato, fechas, estados, prioridades e IDs únicos.
 - La selección del archivo no cambia datos. La confirmación explica que reemplaza, no combina, y el enfoque vuelve a un control visible después de cancelar o guardar.
 - Si falla la escritura o cambió el almacenamiento desde otra pestaña, la restauración no reemplaza la lista. No hay sincronización entre dispositivos.
+
+**Vista por curso:** presenta cursos como encabezados de nivel 3 y entregas como nivel 4. El encabezado incluye un conteo de las entregas visibles en cada curso. Conserva filtros, orden dentro del curso y acciones de teclado. El calendario sigue separado en la agenda, y esta vista no modifica fechas, respaldo ni almacenamiento.
