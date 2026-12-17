@@ -1,4 +1,5 @@
 """Browser smoke test for list/agenda and existing local data."""
+import json
 import os
 import re
 from contextlib import contextmanager
@@ -120,5 +121,59 @@ with serve() as url, sync_playwright() as playwright:
     page.set_viewport_size({"width": 1280, "height": 900})
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert not errors, errors
+    for width in (390, 1280):
+        backup = browser.new_page(viewport={"width": width, "height": 844})
+        backup.on("pageerror", lambda error: errors.append(str(error)))
+        backup.goto(url)
+        backup.get_by_role("button", name="Cargar ejemplos ficticios").click()
+        backup.locator("#course-filter").select_option("Programación")
+        expect(backup.locator("#items li")).to_have_count(1)
+        backup.locator(".backup summary").press("Enter")
+        save_copy = backup.get_by_role("button", name="Descargar copia JSON")
+        with backup.expect_download() as download:
+            save_copy.press("Enter")
+        saved = json.loads(download.value.path().read_bytes())
+        assert saved["version"] == 1 and len(saved["tasks"]) == 4
+        assert download.value.suggested_filename.startswith("ruta-de-semestre-respaldo-")
+        source = backup.get_by_label("Seleccionar copia JSON")
+        confirm = backup.get_by_role("button", name="Reemplazar mis entregas")
+
+        def load_copy(buffer):
+            source.set_input_files({"name": "copia.json", "mimeType": "application/json", "buffer": buffer})
+
+        load_copy(b"{broken")
+        expect(backup.locator("#backup-status")).to_contain_text("No se cambió tu lista")
+        expect(confirm).to_be_hidden()
+        edited = [{**saved["tasks"][0], "title": "Entrega restaurada", "priority": "high"}]
+        payload = json.dumps({**saved, "tasks": edited}).encode()
+        load_copy(payload)
+        expect(backup.locator("#backup-status")).to_contain_text("reemplazarás las 4 entregas actuales")
+        expect(backup.locator("#items")).not_to_contain_text("Entrega restaurada")
+        backup.get_by_role("button", name="Cancelar restauración").press("Enter")
+        expect(source).to_be_focused()
+        expect(confirm).to_be_hidden()
+
+        load_copy(payload)
+        expect(confirm).to_be_visible()
+        backup.evaluate("""() => {
+            const key = 'ruta-de-semestre.v1';
+            localStorage.setItem(key, JSON.stringify(JSON.parse(localStorage.getItem(key)).slice(1)));
+        }""")
+        confirm.press("Enter")
+        expect(backup.locator("#backup-status")).to_contain_text("otra pestaña")
+        backup.reload()
+        backup.locator(".backup summary").press("Enter")
+        load_copy(payload)
+        expect(confirm).to_be_visible()
+        confirm.press("Enter")
+        expect(save_copy).to_be_focused()
+        expect(backup.locator("#items li")).to_have_count(1)
+        expect(backup.locator("#items")).to_contain_text("Prioridad alta")
+        expect(backup.locator("#backup-status")).to_have_text("Copia restaurada: 1 entrega.")
+        assert backup.evaluate("document.documentElement.scrollWidth === innerWidth")
+        backup.reload()
+        expect(backup.locator("#items").get_by_role("heading", name="Entrega restaurada")).to_be_visible()
+        backup.close()
+    assert not errors, errors
     browser.close()
-    print("Ruta: agenda, grupos, filtros, teclado, foco y datos persistentes y descargas .ics a 390 px")
+    print("Ruta: agenda, grupos, filtros, teclado, foco datos persistentes, .ics y copias JSON restaurables a 390/1280 px")

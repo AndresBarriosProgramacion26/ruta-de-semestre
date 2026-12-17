@@ -1,9 +1,18 @@
 import {calendarWeek,calendarText} from './calendar.mjs';
+import {backupLimit,createBackup,parseBackup} from './backup.mjs';
 import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
-let tasks=[],editing=null;
-try{tasks=decode(localStorage.getItem(key));}catch{e('storage-warning').hidden=false;}
-function persist(){try{localStorage.setItem(key,JSON.stringify(tasks));}catch{e('storage-warning').hidden=false;}}
+let tasks=[],editing=null,stored=null,restoreCandidate=null,backupRead=0;
+try{stored=localStorage.getItem(key);tasks=decode(stored);}catch{e('storage-warning').hidden=false;}
+function clearRestore(){
+ backupRead++;restoreCandidate=null;e('backup-confirm').hidden=true;e('backup-file').value='';
+}
+function persist(){
+ if(restoreCandidate||e('backup-file').value){
+  clearRestore();e('backup-status').textContent='La lista cambió. Selecciona la copia de nuevo para revisarla.';
+ }
+ try{const raw=JSON.stringify(tasks);localStorage.setItem(key,raw);stored=raw;}catch{e('storage-warning').hidden=false;}
+}
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 function date(value){const [y,m,d]=value.split('-').map(Number);return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium'}).format(new Date(y,m-1,d,12));}
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
@@ -64,5 +73,48 @@ e('calendar-export').addEventListener('click',()=>{
  const link=node('a');link.href=url;link.download=`ruta-de-semestre-${week.start}.ics`;
  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  e('announce').textContent='Archivo de calendario preparado para descargar.';
+});
+e('backup-download').addEventListener('click',()=>{
+ try{
+  const url=URL.createObjectURL(new Blob([createBackup(tasks)],{type:'application/json;charset=utf-8'}));
+  const link=node('a');link.href=url;link.download=`ruta-de-semestre-respaldo-${localDay()}.json`;
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  e('backup-status').textContent='Copia preparada. Contiene los títulos, cursos y fechas de todas tus entregas.';
+ }catch(error){e('backup-status').textContent=error.message;}
+});
+e('backup-file').addEventListener('change',async()=>{
+ const file=e('backup-file').files[0],request=++backupRead;
+ restoreCandidate=null;e('backup-confirm').hidden=true;
+ e('backup-status').textContent=file?'Validando copia…':'';
+ if(!file)return;
+ try{
+  if(file.size>backupLimit)throw Error('La copia supera los 2 MB.');
+  const incoming=parseBackup(await file.text());
+  if(request!==backupRead)return;
+  restoreCandidate=incoming;
+  e('backup-status').textContent=`La copia tiene ${incoming.length} entregas. Al confirmar, reemplazarás las ${tasks.length} entregas actuales.`;
+  e('backup-confirm').hidden=false;
+ }catch(error){
+  if(request!==backupRead)return;
+  clearRestore();e('backup-status').textContent=`${error.message} No se cambió tu lista.`;
+ }
+});
+e('backup-cancel').addEventListener('click',()=>{
+ clearRestore();e('backup-status').textContent='Restauración cancelada. Tu lista no cambió.';e('backup-file').focus();
+});
+e('backup-restore').addEventListener('click',()=>{
+ if(restoreCandidate===null)return;
+ try{
+  if(localStorage.getItem(key)!==stored){
+   clearRestore();e('backup-status').textContent='Hay cambios guardados en otra pestaña. Recarga antes de restaurar.';e('backup-file').focus();return;
+  }
+  const raw=JSON.stringify(restoreCandidate);
+  localStorage.setItem(key,raw);stored=raw;tasks=restoreCandidate;
+ }catch{
+  clearRestore();e('backup-status').textContent='No se pudo guardar la copia. Tu lista no cambió.';e('backup-file').focus();return;
+ }
+ clearRestore();reset();e('filter').value='all';e('course-filter').value='';render();
+ e('storage-warning').hidden=true;
+ e('backup-status').textContent=tasks.length===1?'Copia restaurada: 1 entrega.':`Copia restaurada: ${tasks.length} entregas.`;e('backup-download').focus();
 });
 window.addEventListener('focus',render);render();

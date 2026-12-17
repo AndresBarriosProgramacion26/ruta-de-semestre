@@ -10,3 +10,9 @@ Próximos hitos: agrupar por curso, vista de calendario, importación/exportaci�
 **Prioridad:** alta/normal/baja en el formulario, visible como texto en cada entrega. Orden por fecha (desempate por prioridad) o por prioridad (desempate por fecha) para tareas abiertas. Las semanas conservan su orden y el cambio solo reorganiza sus elementos. Las tareas completadas conservan el orden anterior, la próxima entrega sigue guiada por la fecha, y el calendario exportado no cambia. No se altera la clave de almacenamiento ni se migran las fechas.
 
 **Filtro por curso:** se construye con cursos de la lista local, sin duplicar nombres exactos. Se combina con Estado, Orden y Vista; la agenda conserva sus grupos. No cambia las métricas globales, la próxima entrega ni el alcance de iCalendar. Al guardar o cargar ejemplos, vuelve a mostrar todos los cursos.
+
+### Copias y restauración
+- El detalle desplegable mantiene la operación de respaldo fuera del flujo de edición y conserva el verde/rojo de estado de entregas.
+- El JSON incluye solo campos de entrega y versión del formato. Antes de reemplazar la lista, se validan formato, fechas, estados, prioridades e IDs únicos.
+- La selección del archivo no cambia datos. La confirmación explica que reemplaza, no combina, y el enfoque vuelve a un control visible después de cancelar o guardar.
+- Si falla la escritura o cambió el almacenamiento desde otra pestaña, la restauración no reemplaza la lista. No hay sincronización entre dispositivos.

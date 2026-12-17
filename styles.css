@@ -6,3 +6,5 @@
 .calendar-export input{display:block;width:auto;max-width:100%;margin-top:.3rem}
 .calendar-export button:disabled{opacity:.6;cursor:not-allowed}
 @media(max-width:520px){.view-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.view-controls label{min-width:0}.view-controls select{max-width:100%}}
+
+.backup{margin-top:1rem}.backup summary{font-weight:750;cursor:pointer;min-height:44px;display:list-item;padding:.5rem 0}.backup p{margin:.4rem 0 .75rem}.backup-controls{display:flex;align-items:end;flex-wrap:wrap;gap:.75rem}.backup-controls label{min-width:0;max-width:100%}.backup-controls input{margin-top:.25rem;max-width:100%}.backup .actions{margin-top:.45rem}#backup-status:empty{display:none}
