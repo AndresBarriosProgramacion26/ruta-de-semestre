@@ -53,6 +53,7 @@ with serve() as url, sync_playwright() as playwright:
         page.set_viewport_size({"width": width, "height": 844})
         vista.focus()
         vista.press("End")
+        vista.press("ArrowUp")
         expect(vista).to_have_value("courses")
         expect(vista).to_be_focused()
         expect(export).to_be_hidden()
@@ -204,6 +205,49 @@ with serve() as url, sync_playwright() as playwright:
         backup.reload()
         expect(backup.locator("#items").get_by_role("heading", name="Entrega restaurada")).to_be_visible()
         backup.close()
+    for width in (390, 1280):
+        month = browser.new_page(viewport={"width": width, "height": 844},
+                                 timezone_id="America/Bogota")
+        month.on("pageerror", lambda error: errors.append(str(error)))
+        month.clock.set_fixed_time(datetime(2027, 1, 1, 0, 15, tzinfo=timezone.utc))
+        month.goto(url)
+        for title, course, due in [
+            ("Entrega diciembre", "A", "2026-12-31"),
+            ("Otra materia", "B", "2026-12-31"),
+            ("Entrega enero", "A", "2027-01-01"),
+        ]:
+            month.locator("#title").fill(title)
+            month.locator("#course").fill(course)
+            month.locator("#due").fill(due)
+            month.locator("#save").press("Enter")
+        read = "() => localStorage.getItem('ruta-de-semestre.v1')"
+        before = month.evaluate(read)
+        month.locator("#view").select_option("month")
+        expect(month.locator("#month-title")).to_have_text("diciembre de 2026")
+        expect(month.locator("#items li")).to_have_count(2)
+        expect(month.locator("#calendar-export")).to_be_hidden()
+        month.locator("#course-filter").select_option("A")
+        expect(month.locator("#items li")).to_have_count(1)
+        next_month = month.get_by_role("button", name="Mes siguiente")
+        next_month.press("Enter")
+        expect(next_month).to_be_focused()
+        expect(month.locator("#month-title")).to_have_text("enero de 2027")
+        expect(month.locator("#items li")).to_contain_text("Entrega enero")
+        next_month.press("Enter")
+        expect(month.locator("#empty")).to_contain_text("No hay entregas visibles este mes")
+        month.get_by_role("button", name="Volver a este mes").press("Enter")
+        expect(month.locator("#month-title")).to_have_text("diciembre de 2026")
+        assert month.evaluate(read) == before
+        month.get_by_role("button", name="Editar Entrega diciembre").press("Enter")
+        month.locator("#due").fill("2027-01-02")
+        month.locator("#save").press("Enter")
+        expect(month.locator("#month-title")).to_have_text("enero de 2027")
+        expect(month.locator("#items li")).to_have_count(2)
+        assert month.evaluate("document.documentElement.scrollWidth === innerWidth")
+        month.locator("#view").select_option("agenda")
+        expect(month.locator("#month-picker")).to_be_hidden()
+        expect(month.locator("#calendar-export")).to_be_visible()
+        month.close()
     assert not errors, errors
     browser.close()
-    print("Ruta: agenda, grupos, filtros, teclado, foco datos persistentes, .ics y copias JSON restaurables a 390/1280 px")
+    print("Ruta: agenda, grupos, filtros, teclado, foco datos persistentes, .ics y copias JSON y vista mensual a 390/1280 px")
