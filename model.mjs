@@ -16,6 +16,15 @@ export function decode(raw){
 const courseCollator=new Intl.Collator('es-CO');
 export function courses(tasks){return [...new Set(tasks.map(x=>x.course))].sort(courseCollator.compare);}
 export function view(tasks,filter='all',today=localDay(),order='date',course=''){return tasks.filter(x=>(!course||x.course===course)&&(filter==='all'||(filter==='pending'?!x.done:status(x,today)===filter))).sort(taskOrder(order));}
+// The caller supplies the filtered and ordered items; grouping preserves that order.
+export function groupByCourse(items){
+ const groups=new Map();
+ for(const task of items){
+  if(!groups.has(task.course))groups.set(task.course,[]);
+  groups.get(task.course).push(task);
+ }
+ return [...groups].sort(([a],[b])=>courseCollator.compare(a,b)).map(([name,items])=>({name,items}));
+}
 export function demo(now=new Date()){return [['Mapa de conceptos','Ingeniería de software',-2,false],['Práctica de funciones','Programación',2,false],['Lectura de la unidad 2','Matemáticas',5,false],['Presentación del curso','Fundamentos',-4,true]].map(([title,course,offset,done],i)=>{const date=new Date(now);date.setDate(date.getDate()+offset);return {id:`demo-${i}`,title,course,due:localDay(date),done};});}
 const isoDay=d=>d.toISOString().slice(0,10);
 function monday(day) {
