@@ -48,3 +48,21 @@ export function agenda(tasks,filter='all',today=localDay(),order='date',course='
  if(done.length)buckets.push({key:'done',items:done.slice().reverse()});
  return buckets;
 }
+
+// Month navigation uses civil year/month values, independent of offsets and DST.
+export function shiftMonth(month, offset){
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||!Number.isInteger(offset))return null;
+ const [year,value]=month.split('-').map(Number),index=year*12+value-1+offset;
+ if(index<0||index>=10000*12)return null;
+ return `${String(Math.floor(index/12)).padStart(4,'0')}-${String(index%12+1).padStart(2,'0')}`;
+}
+export function groupByMonthDay(items,month){
+ if(shiftMonth(month,0)===null)return [];
+ const days=new Map();
+ for(const task of items){
+  if(task.due.slice(0,7)!==month)continue;
+  if(!days.has(task.due))days.set(task.due,[]);
+  days.get(task.due).push(task);
+ }
+ return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([day,items])=>({day,items}));
+}

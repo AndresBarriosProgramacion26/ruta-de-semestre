@@ -1,8 +1,8 @@
 import {calendarWeek,calendarText} from './calendar.mjs';
 import {backupLimit,createBackup,parseBackup} from './backup.mjs';
-import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse} from './model.mjs';
+import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
-let tasks=[],editing=null,stored=null,restoreCandidate=null,backupRead=0;
+let tasks=[],editing=null,stored=null,restoreCandidate=null,backupRead=0,shownMonth=localDay().slice(0,7);
 try{stored=localStorage.getItem(key);tasks=decode(stored);}catch{e('storage-warning').hidden=false;}
 function clearRestore(){
  backupRead++;restoreCandidate=null;e('backup-confirm').hidden=true;e('backup-file').value='';
@@ -14,7 +14,14 @@ function persist(){
  try{const raw=JSON.stringify(tasks);localStorage.setItem(key,raw);stored=raw;}catch{e('storage-warning').hidden=false;}
 }
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
-function date(value){const [y,m,d]=value.split('-').map(Number);return new Intl.DateTimeFormat('es-CO',{dateStyle:'medium'}).format(new Date(y,m-1,d,12));}
+const dayFormat=new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeZone:'UTC'});
+const monthFormat=new Intl.DateTimeFormat('es-CO',{month:'long',year:'numeric',timeZone:'UTC'});
+function date(value){return dayFormat.format(new Date(value+'T12:00:00Z'));}
+function renderMonth(){
+ e('month-title').textContent=monthFormat.format(new Date(shownMonth+'-01T12:00:00Z'));
+ e('month-prev').disabled=shiftMonth(shownMonth,-1)===null;
+ e('month-next').disabled=shiftMonth(shownMonth,1)===null;
+}
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
 function edit(t){editing=t.id;for(const f of fields)e(f).value=f==='priority'?priorityOf(t):t[f];e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
 function renderCalendar(today=localDay()){
@@ -34,14 +41,16 @@ function renderCourses(){
 function render(){
  const today=localDay(), order=e('sort-order').value,course=renderCourses(),current=view(tasks,e('filter').value,today,order,course), active=view(tasks,'pending',today);
  const mode=e('view').value,calendar=e('calendar-title').closest('section');calendar.hidden=mode!=='agenda';if(!calendar.hidden)renderCalendar(today);
+ e('month-picker').hidden=mode!=='month';if(mode==='month')renderMonth();
  e('pending').textContent=active.length;e('late').textContent=tasks.filter(x=>status(x,today)==='overdue').length;e('done').textContent=tasks.length-active.length;
  e('next-title').textContent=active[0]?.title??'Tu lista está al día.';e('next-meta').textContent=active.length?`${active[0].course} · ${date(active[0].due)}`:'Añade una entrega para empezar.';
- e('items').replaceChildren();e('empty').hidden=!!current.length;e('empty').textContent=tasks.length?'No hay entregas con estos filtros. Cambia el estado o el curso.':'Añade una entrega o carga ejemplos.';
- const groups=mode==='agenda'?agenda(tasks,e('filter').value,today,order,course):mode==='courses'?groupByCourse(current):[{items:current}];
+ const groups=mode==='agenda'?agenda(tasks,e('filter').value,today,order,course):mode==='courses'?groupByCourse(current):mode==='month'?groupByMonthDay(current,shownMonth):[{items:current}];
+ e('items').replaceChildren();e('empty').hidden=groups.some(group=>group.items.length);
+ e('empty').textContent=!tasks.length?'Añade una entrega o carga ejemplos.':mode==='month'?'No hay entregas visibles este mes. Cambia el mes, el estado o el curso.':'No hay entregas con estos filtros. Cambia el estado o el curso.';
  for(const group of groups){
   if(!group.items.length)continue;
   if(mode!=='list'){
-   const label=mode==='courses'?`${group.name} · ${group.items.length===1?'1 entrega':group.items.length+' entregas'}`:group.key==='overdue'?'Vencidas':group.key==='done'?'Completadas': (group.current?'Esta semana · ':'Semana · ')+date(group.start)+' a '+date(group.end);
+   const label=mode==='month'?date(group.day):mode==='courses'?`${group.name} · ${group.items.length===1?'1 entrega':group.items.length+' entregas'}`:group.key==='overdue'?'Vencidas':group.key==='done'?'Completadas': (group.current?'Esta semana · ':'Semana · ')+date(group.start)+' a '+date(group.end);
    e('items').append(node('h3',label,'agenda-heading'));
   }
   const list=node('ul');list.setAttribute('role','list');e('items').append(list);
@@ -56,6 +65,7 @@ function render(){
 }
 e('task-form').addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(fields.map(x=>[x,e(x).value.trim()]));if(!validate(data)){e('error').textContent='Revisa el título, el curso, la fecha y la prioridad.';return;}
  const old=tasks.find(t=>t.id===editing);if(old)Object.assign(old,data);else tasks.push({...data,id:crypto.randomUUID?.()??`${Date.now()}-${Math.random()}`,done:false});
+ if(e('view').value==='month')shownMonth=data.due.slice(0,7);
  persist();reset();e('filter').value='all';e('course-filter').value='';render();e('title').focus();e('announce').textContent=old?'Cambios guardados.':'Entrega añadida.';
 });
 for(const id of ['hero-add','cancel'])e(id).addEventListener('click',()=>{reset();e('title').focus();});
@@ -63,9 +73,15 @@ e('filter').addEventListener('change',render);
 e('course-filter').addEventListener('change',()=>{const value=e('course-filter').value;render();e('announce').textContent=value?`Mostrando entregas de ${value}.`:'Mostrando todos los cursos.';});
 e('sort-order').addEventListener('change',()=>{render();e('announce').textContent=e('sort-order').value==='priority'?'Orden por prioridad y fecha.':'Orden por fecha y prioridad.';});
 e('view').addEventListener('change',()=>{
- render();e('announce').textContent={agenda:'Agenda semanal activa.',courses:'Vista agrupada por curso activa.',list:'Vista de lista activa.'}[e('view').value];
+ render();e('announce').textContent={agenda:'Agenda semanal activa.',courses:'Vista agrupada por curso activa.',month:`Vista mensual: ${e('month-title').textContent}.`,list:'Vista de lista activa.'}[e('view').value];
 });
-e('demo').addEventListener('click',()=>{const used=new Set(tasks.map(x=>x.id)), examples=demo().filter(x=>!used.has(x.id));tasks.push(...examples);persist();e('filter').value='all';e('course-filter').value='';render();e('announce').textContent=examples.length?'Ejemplos añadidos.':'Los ejemplos ya están en la lista.';e('entregas').focus();});
+for(const [id,offset] of [['month-prev',-1],['month-next',1],['month-now',0]])e(id).addEventListener('click',()=>{
+ const next=offset?shiftMonth(shownMonth,offset):localDay().slice(0,7);
+ if(next===null)return;
+ shownMonth=next;render();if(e(id).disabled)e('month-now').focus();
+ e('announce').textContent=`Mostrando ${e('month-title').textContent}.`;
+});
+e('demo').addEventListener('click',()=>{const used=new Set(tasks.map(x=>x.id)), examples=demo().filter(x=>!used.has(x.id));tasks.push(...examples);shownMonth=localDay().slice(0,7);persist();e('filter').value='all';e('course-filter').value='';render();e('announce').textContent=examples.length?'Ejemplos añadidos.':'Los ejemplos ya están en la lista.';e('entregas').focus();});
 e('calendar-day').value=localDay();
 e('calendar-day').addEventListener('change',()=>renderCalendar());
 e('calendar-export').addEventListener('click',()=>{
