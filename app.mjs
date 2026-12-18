@@ -1,6 +1,6 @@
 import {calendarWeek,calendarText,shiftCalendarDay} from './calendar.mjs';
 import {backupLimit,createBackup,parseBackup} from './backup.mjs';
-import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks,formatMinutes,workload,workloadByCourse} from './model.mjs';
+import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks,formatMinutes,workload,workloadByCourse,workloadByDay} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
 let tasks=[],editing=null,stored=null,restoreCandidate=null,backupRead=0,shownMonth=localDay().slice(0,7);
 try{stored=localStorage.getItem(key);tasks=decode(stored);}catch{e('storage-warning').hidden=false;}
@@ -15,6 +15,7 @@ function persist(){
 }
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;}
 const dayFormat=new Intl.DateTimeFormat('es-CO',{dateStyle:'medium',timeZone:'UTC'});
+const workloadDayFormat=new Intl.DateTimeFormat('es-CO',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
 const monthFormat=new Intl.DateTimeFormat('es-CO',{month:'long',year:'numeric',timeZone:'UTC'});
 function date(value){return dayFormat.format(new Date(value+'T12:00:00Z'));}
 function renderMonth(){
@@ -24,21 +25,25 @@ function renderMonth(){
 }
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
 function edit(t){editing=t.id;for(const f of fields)e(f).value=f==='priority'?priorityOf(t):t[f];e('estimate').value=t.estimate??'';e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
+function renderWorkloadBreakdown(panelId,listId,rows,label){
+ const panel=e(panelId);
+ if(!rows.length&&panel.contains(document.activeElement))e('calendar-day').focus();
+ panel.hidden=!rows.length;
+ e(listId).replaceChildren(...rows.map(row=>{
+  const {count,minutes,missing}=row, item=node('li');
+  item.append(node('strong',label(row)+' · '),node('span',`${count} ${count===1?'pendiente':'pendientes'} · ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}`));
+  return item;
+ }));
+}
 function renderCalendar(today=localDay()){
  const selected=e('calendar-day').value,anchor=selected||today;
  for(const [id,offset] of [['week-prev',-1],['week-next',1]])e(id).disabled=shiftCalendarDay(anchor,offset)===null;
  const week=calendarWeek(tasks,selected,today),count=week?.items.length??0;
  const {minutes,missing}=workload(week?.items??[]);
  e('calendar-workload').textContent=count?`Trabajo estimado: ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}.`:'';
- const breakdown=e('course-workload'), courseList=e('course-workload-list');
- // A selected week with no pending work should not show totals from the previous week.
- if(!count&&breakdown.contains(document.activeElement))e('calendar-day').focus();
- breakdown.hidden=!count;
- courseList.replaceChildren(...workloadByCourse(week?.items??[]).map(({name,count,minutes,missing})=>{
-  const row=node('li');
-  row.append(node('strong',name+' · '),node('span',`${count} ${count===1?'pendiente':'pendientes'} · ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}`));
-  return row;
- }));
+ const items=week?.items??[];
+ renderWorkloadBreakdown('course-workload','course-workload-list',workloadByCourse(items),row=>row.name);
+ renderWorkloadBreakdown('day-workload','day-workload-list',workloadByDay(items),row=>workloadDayFormat.format(new Date(row.due+'T12:00:00Z')));
  e('calendar-export').disabled=!count;
  e('calendar-summary').textContent=week?`${date(week.start)} a ${date(week.end)} · ${count===1?'1 entrega pendiente':`${count} entregas pendientes`}`:'Selecciona un día para elegir la semana.';
 }

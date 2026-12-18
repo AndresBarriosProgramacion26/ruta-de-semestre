@@ -29,6 +29,16 @@ export function courses(tasks){return [...new Set(tasks.map(x=>x.course))].sort(
 export function workloadByCourse(items){
  return groupByCourse(items).map(({name,items:courseItems})=>({name,count:courseItems.length,...workload(courseItems)}));
 }
+// Use civil date keys so ordering does not depend on the device's time zone.
+export function workloadByDay(items){
+ const byDay=new Map();
+ for(const task of items){
+  if(!byDay.has(task.due))byDay.set(task.due,[]);
+  byDay.get(task.due).push(task);
+ }
+ return [...byDay].sort(([a],[b])=>a<b?-1:a>b?1:0)
+  .map(([due,dayItems])=>({due,count:dayItems.length,...workload(dayItems)}));
+}
 const searchKey=value=>value.normalize('NFD').toLowerCase().replace(/([aeiou])\u0301/g,'$1').replace(/u\u0308/g,'u').normalize('NFC');
 export function searchTasks(tasks,query=''){
  const words=searchKey(query).split(/\s+/u).filter(Boolean);
