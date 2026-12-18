@@ -1,6 +1,6 @@
 import {calendarWeek,calendarText} from './calendar.mjs';
 import {backupLimit,createBackup,parseBackup} from './backup.mjs';
-import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks,formatMinutes,workload} from './model.mjs';
+import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks,formatMinutes,workload,workloadByCourse} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
 let tasks=[],editing=null,stored=null,restoreCandidate=null,backupRead=0,shownMonth=localDay().slice(0,7);
 try{stored=localStorage.getItem(key);tasks=decode(stored);}catch{e('storage-warning').hidden=false;}
@@ -28,6 +28,15 @@ function renderCalendar(today=localDay()){
  const week=calendarWeek(tasks,e('calendar-day').value,today),count=week?.items.length??0;
  const {minutes,missing}=workload(week?.items??[]);
  e('calendar-workload').textContent=count?`Trabajo estimado: ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}.`:'';
+ const breakdown=e('course-workload'), courseList=e('course-workload-list');
+ // A selected week with no pending work should not show totals from the previous week.
+ if(!count&&breakdown.contains(document.activeElement))e('calendar-day').focus();
+ breakdown.hidden=!count;
+ courseList.replaceChildren(...workloadByCourse(week?.items??[]).map(({name,count,minutes,missing})=>{
+  const row=node('li');
+  row.append(node('strong',name+' · '),node('span',`${count} ${count===1?'pendiente':'pendientes'} · ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}`));
+  return row;
+ }));
  e('calendar-export').disabled=!count;
  e('calendar-summary').textContent=week?`${date(week.start)} a ${date(week.end)} · ${count===1?'1 entrega pendiente':`${count} entregas pendientes`}`:'Selecciona un día para elegir la semana.';
 }

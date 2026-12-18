@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decode, formatMinutes, validate, workload} from '../model.mjs';
+import {decode, formatMinutes, validate, workload, workloadByCourse} from '../model.mjs';
 import {createBackup, parseBackup} from '../backup.mjs';
 import {calendarWeek} from '../calendar.mjs';
 
@@ -24,4 +24,18 @@ test('weekly total counts only actionable tasks and separates missing estimates'
  assert.deepEqual(workload(week.items),{minutes:90,missing:1});
  assert.deepEqual(workload([]),{minutes:0,missing:0});
  assert.deepEqual([45,60,90].map(formatMinutes),['45 min','1 h','1 h 30 min']);
+});
+
+test('course breakdown uses only the selected week and keeps literal names and missing estimates',()=>{
+ const week=calendarWeek([
+  {...task,estimate:45},{...task,id:'2',estimate:30},{...task,id:'3'},
+  {...task,id:'4',course:'Arte'},{...task,id:'5',course:'Archivo',done:true,estimate:80},
+  {...task,id:'6',course:'Otra semana',due:'2026-12-22',estimate:60},
+  {...task,id:'7',course:'Vencidas',due:'2026-12-14'},
+ ],'2026-12-17','2026-12-16');
+ assert.deepEqual(workloadByCourse(week.items),[
+  {name:'Arte',count:1,minutes:0,missing:1},
+  {name:'Cálculo',count:3,minutes:75,missing:1},
+ ]);
+ assert.deepEqual(workloadByCourse([]),[]);
 });

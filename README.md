@@ -22,3 +22,5 @@ Planeador independiente de entregas por curso. Permite añadir, editar, completa
 **Vista mensual:** elige **Vista → Mes** para ver las entregas del mes ordenadas por día. Usa **Mes anterior**, **Mes siguiente** o **Volver a este mes**. Puedes filtrar y editar como en la lista; al guardar, se muestra el mes de la fecha elegida. Navegar entre meses no modifica las entregas y no cambia la exportación semanal.
 
 **Buscar una entrega:** escribe palabras del título o el curso, sin importar mayúsculas ni acentos vocálicos. La búsqueda se combina con los filtros y funciona en las cuatro vistas. No cambia el resumen, la copia JSON ni el calendario.
+
+**Trabajo por curso:** en la agenda semanal, abre **Trabajo de esta semana por curso** para ver los minutos estimados, el número de pendientes y los que aún no has estimado. El resumen respeta la semana seleccionada, no los filtros de la lista, y el archivo .ics no cambia.
