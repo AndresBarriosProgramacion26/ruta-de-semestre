@@ -24,6 +24,14 @@ export function calendarWeek(tasks,selected,today=localDay()){
   .sort((a,b)=>a.due.localeCompare(b.due)||(a.id<b.id?-1:a.id>b.id?1:0));
  return {start,end,items};
 }
+// Shift civil dates in UTC so daylight-saving changes cannot move the chosen weekday.
+export function shiftCalendarDay(selected,direction){
+ if(!isDay(selected)||selected.startsWith('0000-')||(direction!==-1&&direction!==1))return null;
+ const target=new Date(selected+'T00:00:00Z');
+ target.setUTCDate(target.getUTCDate()+direction*7);
+ const day=isoDay(target);
+ return !day.startsWith('0000-')&&calendarWeek([],day)?day:null;
+}
 export function calendarText(items,now=new Date()){
  const stamp=now.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Ruta de Semestre//Entregas//ES','CALSCALE:GREGORIAN'];

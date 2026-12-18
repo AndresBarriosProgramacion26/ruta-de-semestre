@@ -1,4 +1,4 @@
-import {calendarWeek,calendarText} from './calendar.mjs';
+import {calendarWeek,calendarText,shiftCalendarDay} from './calendar.mjs';
 import {backupLimit,createBackup,parseBackup} from './backup.mjs';
 import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks,formatMinutes,workload,workloadByCourse} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
@@ -25,7 +25,9 @@ function renderMonth(){
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
 function edit(t){editing=t.id;for(const f of fields)e(f).value=f==='priority'?priorityOf(t):t[f];e('estimate').value=t.estimate??'';e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
 function renderCalendar(today=localDay()){
- const week=calendarWeek(tasks,e('calendar-day').value,today),count=week?.items.length??0;
+ const selected=e('calendar-day').value,anchor=selected||today;
+ for(const [id,offset] of [['week-prev',-1],['week-next',1]])e(id).disabled=shiftCalendarDay(anchor,offset)===null;
+ const week=calendarWeek(tasks,selected,today),count=week?.items.length??0;
  const {minutes,missing}=workload(week?.items??[]);
  e('calendar-workload').textContent=count?`Trabajo estimado: ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}.`:'';
  const breakdown=e('course-workload'), courseList=e('course-workload-list');
@@ -101,6 +103,13 @@ for(const [id,offset] of [['month-prev',-1],['month-next',1],['month-now',0]])e(
 e('demo').addEventListener('click',()=>{const used=new Set(tasks.map(x=>x.id)), examples=demo().filter(x=>!used.has(x.id));tasks.push(...examples);shownMonth=localDay().slice(0,7);persist();e('filter').value='all';e('course-filter').value='';e('search-tasks').value='';render();e('announce').textContent=examples.length?'Ejemplos añadidos.':'Los ejemplos ya están en la lista.';e('entregas').focus();});
 e('calendar-day').value=localDay();
 e('calendar-day').addEventListener('change',()=>renderCalendar());
+for(const [id,offset] of [['week-prev',-1],['week-next',1],['week-now',0]])e(id).addEventListener('click',()=>{
+ const input=e('calendar-day'),today=localDay();
+ const next=offset?shiftCalendarDay(input.value||today,offset):today;
+ if(next===null)return;
+ input.value=next;renderCalendar(today);
+ if(e(id).disabled)e('week-now').focus();
+});
 e('calendar-export').addEventListener('click',()=>{
  const week=calendarWeek(tasks,e('calendar-day').value);
  if(!week?.items.length){renderCalendar();return;}
