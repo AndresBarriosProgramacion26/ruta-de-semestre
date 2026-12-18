@@ -7,8 +7,19 @@ export const priorityOf=task=>typeof task.priority==='string'&&Object.hasOwn(pri
 const priorityDiff=(a,b)=>priorityRank[priorityOf(a)]-priorityRank[priorityOf(b)];
 const dueDiff=(a,b)=>a.due.localeCompare(b.due);
 const taskOrder=order=>(a,b)=>Number(a.done)-Number(b.done)||(a.done?dueDiff(a,b):order==='priority'?priorityDiff(a,b)||dueDiff(a,b):dueDiff(a,b)||priorityDiff(a,b));
-export function validate({title,course,due,priority}){
- return (priority===undefined||(typeof priority==='string'&&Object.hasOwn(priorityRank,priority)))&&typeof title==='string'&&title.trim().length>0&&title.trim().length<=100&&typeof course==='string'&&course.trim().length>0&&course.trim().length<=60&&typeof due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(due)&&!Number.isNaN(Date.parse(due))&&new Date(due).toISOString().slice(0,10)===due;
+export function formatMinutes(minutes){
+ const hours=Math.floor(minutes/60),rest=minutes%60;
+ return hours?(rest?`${hours} h ${rest} min`:`${hours} h`):`${rest} min`;
+}
+export function workload(tasks){
+ let minutes=0,missing=0;
+ for(const task of tasks){
+  if(task.estimate===undefined)missing++;else minutes+=task.estimate;
+ }
+ return {minutes,missing};
+}
+export function validate({title,course,due,priority,estimate}){
+ return (estimate===undefined||(Number.isInteger(estimate)&&estimate>=1&&estimate<=1440))&&(priority===undefined||(typeof priority==='string'&&Object.hasOwn(priorityRank,priority)))&&typeof title==='string'&&title.trim().length>0&&title.trim().length<=100&&typeof course==='string'&&course.trim().length>0&&course.trim().length<=60&&typeof due==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(due)&&!Number.isNaN(Date.parse(due))&&new Date(due).toISOString().slice(0,10)===due;
 }
 export function decode(raw){
  const list=JSON.parse(raw??'[]');if(!Array.isArray(list)||!list.every(x=>x&&typeof x.id==='string'&&typeof x.done==='boolean'&&validate({...x,priority:priorityOf(x)}))||new Set(list.map(x=>x.id)).size!==list.length)throw Error('Datos locales inválidos');return list.map(task=>task.priority===undefined||task.priority===priorityOf(task)?task:{...task,priority:'normal'});
