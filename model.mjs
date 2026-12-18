@@ -26,6 +26,9 @@ export function decode(raw){
 }
 const courseCollator=new Intl.Collator('es-CO');
 export function courses(tasks){return [...new Set(tasks.map(x=>x.course))].sort(courseCollator.compare);}
+export function workloadByCourse(items){
+ return groupByCourse(items).map(({name,items:courseItems})=>({name,count:courseItems.length,...workload(courseItems)}));
+}
 const searchKey=value=>value.normalize('NFD').toLowerCase().replace(/([aeiou])\u0301/g,'$1').replace(/u\u0308/g,'u').normalize('NFC');
 export function searchTasks(tasks,query=''){
  const words=searchKey(query).split(/\s+/u).filter(Boolean);
