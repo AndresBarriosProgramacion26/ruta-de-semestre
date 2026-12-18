@@ -26,3 +26,5 @@ Próximos hitos: probar lector de pantalla en Android y evaluar si una cuadrícu
 **Desglose semanal por curso:** Agenda semanal → fecha de la semana → detalle plegable accesible por teclado, después del total. Agrupa solo entregas pendientes sin vencer, distingue tareas sin estimar y ordena los cursos alfabéticamente. Sin pendientes, se oculta el detalle; no cambia almacenamiento, filtros ni .ics.
 
 **Navegación semanal del panel:** botones anterior, siguiente y volver a esta semana, agrupados después del campo de fecha con ajuste en móvil. Conservan el día de la semana al avanzar o retroceder; volver usa la fecha civil local. El resumen existente anuncia la selección sin duplicar avisos. El botón mantiene foco salvo en un límite del calendario, donde pasa a Volver. No cambia la agenda ni el almacenamiento.
+
+**Carga por día:** debajo de la carga por curso, un panel plegable agrupa la semana de exportación por fechas civiles, en orden. Muestra pendientes y estimaciones faltantes por día, sin filas vacías. Al elegir una semana sin entregas, oculta ambos paneles y devuelve el foco al selector si estaba dentro. La lista y el archivo iCalendar no cambian.
