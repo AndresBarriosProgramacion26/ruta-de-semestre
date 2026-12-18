@@ -24,3 +24,5 @@ Próximos hitos: probar lector de pantalla en Android y evaluar si una cuadrícu
 **Búsqueda local:** control nativo con etiqueta junto a los filtros. El botón «Limpiar búsqueda» devuelve el foco al campo y la región de estado comunica el conteo. Las palabras deben aparecer en el título o curso combinados. Conserva la ñ y no escribe en el almacenamiento ni cambia la exportación.
 
 **Desglose semanal por curso:** Agenda semanal → fecha de la semana → detalle plegable accesible por teclado, después del total. Agrupa solo entregas pendientes sin vencer, distingue tareas sin estimar y ordena los cursos alfabéticamente. Sin pendientes, se oculta el detalle; no cambia almacenamiento, filtros ni .ics.
+
+**Navegación semanal del panel:** botones anterior, siguiente y volver a esta semana, agrupados después del campo de fecha con ajuste en móvil. Conservan el día de la semana al avanzar o retroceder; volver usa la fecha civil local. El resumen existente anuncia la selección sin duplicar avisos. El botón mantiene foco salvo en un límite del calendario, donde pasa a Volver. No cambia la agenda ni el almacenamiento.

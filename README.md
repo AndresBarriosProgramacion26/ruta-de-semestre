@@ -24,3 +24,5 @@ Planeador independiente de entregas por curso. Permite añadir, editar, completa
 **Buscar una entrega:** escribe palabras del título o el curso, sin importar mayúsculas ni acentos vocálicos. La búsqueda se combina con los filtros y funciona en las cuatro vistas. No cambia el resumen, la copia JSON ni el calendario.
 
 **Trabajo por curso:** en la agenda semanal, abre **Trabajo de esta semana por curso** para ver los minutos estimados, el número de pendientes y los que aún no has estimado. El resumen respeta la semana seleccionada, no los filtros de la lista, y el archivo .ics no cambia.
+
+**Navegar por semanas:** en el panel de exportación de la Agenda semanal, usa **Semana anterior**, **Semana siguiente** o **Volver a esta semana**. Cambian solo la semana del resumen de trabajo y del archivo .ics; no reorganizan la lista ni guardan cambios.
