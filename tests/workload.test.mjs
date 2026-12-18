@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {decode, formatMinutes, validate, workload, workloadByCourse} from '../model.mjs';
+import {decode, formatMinutes, validate, workload, workloadByCourse, workloadByDay} from '../model.mjs';
 import {createBackup, parseBackup} from '../backup.mjs';
 import {calendarWeek} from '../calendar.mjs';
 
@@ -38,4 +38,24 @@ test('course breakdown uses only the selected week and keeps literal names and m
   {name:'Cálculo',count:3,minutes:75,missing:1},
  ]);
  assert.deepEqual(workloadByCourse([]),[]);
+});
+
+test('daily breakdown separates civil days, totals and unknown estimates',()=>{
+ const rows=[
+  {...task,id:'end',due:'2026-12-20',estimate:15},
+  {...task,id:'start',due:'2026-12-14',estimate:75},
+  {...task,id:'unknown',due:'2026-12-14'},
+  {...task,id:'unknown-late',due:'2026-12-19'},
+  {...task,id:'done',due:'2026-12-15',done:true,estimate:200},
+  {...task,id:'other',due:'2026-12-21',estimate:60},
+ ];
+ const week=calendarWeek(rows,'2026-12-19','2026-12-14');
+ const before=structuredClone(week.items);
+ assert.deepEqual(workloadByDay([...week.items].reverse()),[
+  {due:'2026-12-14',count:2,minutes:75,missing:1},
+  {due:'2026-12-19',count:1,minutes:0,missing:1},
+  {due:'2026-12-20',count:1,minutes:15,missing:0},
+ ]);
+ assert.deepEqual(week.items,before);
+ assert.deepEqual(workloadByDay([]),[]);
 });
