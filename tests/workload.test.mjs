@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {decode, formatMinutes, validate, workload} from '../model.mjs';
+import {createBackup, parseBackup} from '../backup.mjs';
+import {calendarWeek} from '../calendar.mjs';
+
+const task={id:'1',title:'Informe',course:'Cálculo',due:'2026-12-18',done:false,priority:'normal'};
+test('estimate is optional, numeric, and bounded',()=>{
+ for(const estimate of [undefined,1,90,1440])assert.ok(validate({...task,estimate}));
+ for(const estimate of [0,-1,1.5,1441,'90',null,NaN])assert.equal(validate({...task,estimate}),false);
+ assert.deepEqual(decode(JSON.stringify([task])),[task]);
+});
+test('estimated and legacy tasks survive export and restore',()=>{
+ const tasks=[{...task,estimate:90},{...task,id:'2'}];
+ assert.deepEqual(parseBackup(createBackup(tasks)),tasks);
+ assert.throws(()=>parseBackup(createBackup([{...task,estimate:0}])),/inválidas/);
+});
+test('weekly total counts only actionable tasks and separates missing estimates',()=>{
+ const week=calendarWeek([
+  {...task,estimate:90},{...task,id:'2'},{...task,id:'3',done:true,estimate:40},
+  {...task,id:'4',due:'2026-12-14',estimate:20},
+  {...task,id:'5',due:'2026-12-21',estimate:100},
+ ],'2026-12-17','2026-12-16');
+ assert.deepEqual(workload(week.items),{minutes:90,missing:1});
+ assert.deepEqual(workload([]),{minutes:0,missing:0});
+ assert.deepEqual([45,60,90].map(formatMinutes),['45 min','1 h','1 h 30 min']);
+});
