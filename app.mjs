@@ -1,6 +1,6 @@
 import {calendarWeek,calendarText} from './calendar.mjs';
 import {backupLimit,createBackup,parseBackup} from './backup.mjs';
-import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks} from './model.mjs';
+import {key,localDay,status,validate,decode,view,demo,agenda,priorityOf,priorityLabels,courses,groupByCourse,shiftMonth,groupByMonthDay,searchTasks,formatMinutes,workload} from './model.mjs';
 const e=id=>document.getElementById(id), fields=['title','course','due','priority'], states={pending:'Pendiente',overdue:'Vencida',done:'Completada'};
 let tasks=[],editing=null,stored=null,restoreCandidate=null,backupRead=0,shownMonth=localDay().slice(0,7);
 try{stored=localStorage.getItem(key);tasks=decode(stored);}catch{e('storage-warning').hidden=false;}
@@ -23,9 +23,11 @@ function renderMonth(){
  e('month-next').disabled=shiftMonth(shownMonth,1)===null;
 }
 function reset(){editing=null;e('task-form').reset();e('form-title').textContent='Nueva entrega';e('save').textContent='Guardar entrega';e('cancel').hidden=true;e('error').textContent='';}
-function edit(t){editing=t.id;for(const f of fields)e(f).value=f==='priority'?priorityOf(t):t[f];e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
+function edit(t){editing=t.id;for(const f of fields)e(f).value=f==='priority'?priorityOf(t):t[f];e('estimate').value=t.estimate??'';e('form-title').textContent='Editar entrega';e('save').textContent='Guardar cambios';e('cancel').hidden=false;e('title').focus();}
 function renderCalendar(today=localDay()){
  const week=calendarWeek(tasks,e('calendar-day').value,today),count=week?.items.length??0;
+ const {minutes,missing}=workload(week?.items??[]);
+ e('calendar-workload').textContent=count?`Trabajo estimado: ${minutes?formatMinutes(minutes):'sin estimación'}${missing?` · ${missing} sin estimar`:''}.`:'';
  e('calendar-export').disabled=!count;
  e('calendar-summary').textContent=week?`${date(week.start)} a ${date(week.end)} · ${count===1?'1 entrega pendiente':`${count} entregas pendientes`}`:'Selecciona un día para elegir la semana.';
 }
@@ -60,15 +62,15 @@ function render(){
   const list=node('ul');list.setAttribute('role','list');e('items').append(list);
   for(const t of group.items){
   const st=status(t,today),li=node('li'),copy=node('div'),actions=node('div',null,'actions');
-  copy.append(node('span',states[st],'badge '+st),node(mode==='list'?'h3':'h4',t.title,'task-title'),node('p',`${t.course} · ${date(t.due)} · Prioridad ${priorityLabels[priorityOf(t)].toLowerCase()}`));li.append(copy,actions);
+  copy.append(node('span',states[st],'badge '+st),node(mode==='list'?'h3':'h4',t.title,'task-title'),node('p',`${t.course} · ${date(t.due)} · Prioridad ${priorityLabels[priorityOf(t)].toLowerCase()}${t.estimate===undefined?'':' · ' + formatMinutes(t.estimate)}`));li.append(copy,actions);
   for(const [label,action] of [[t.done?'Reabrir':'Completar',()=>{t.done=!t.done;persist();render();(e('items').querySelector(`[data-token="${CSS.escape(t.id)}"]`)??e('filter')).focus();e('announce').textContent=t.done?'Entrega completada.':'Entrega reabierta.';}],['Editar',()=>edit(t)]]){
    const b=node('button',label,'secondary');b.type='button';b.setAttribute('aria-label',`${label} ${t.title}`);if(label!=='Editar')b.dataset.token=t.id;b.addEventListener('click',action);actions.append(b);
   }list.append(li);
   }
  }
 }
-e('task-form').addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(fields.map(x=>[x,e(x).value.trim()]));if(!validate(data)){e('error').textContent='Revisa el título, el curso, la fecha y la prioridad.';return;}
- const old=tasks.find(t=>t.id===editing);if(old)Object.assign(old,data);else tasks.push({...data,id:crypto.randomUUID?.()??`${Date.now()}-${Math.random()}`,done:false});
+e('task-form').addEventListener('submit',event=>{event.preventDefault();const data=Object.fromEntries(fields.map(x=>[x,e(x).value.trim()]));const estimate=e('estimate').value;if(estimate!=='')data.estimate=e('estimate').valueAsNumber;if(!validate(data)){e('error').textContent='Revisa el título, el curso, la fecha, la prioridad y los minutos estimados.';return;}
+ const old=tasks.find(t=>t.id===editing);if(old){Object.assign(old,data);if(estimate==='')delete old.estimate;}else tasks.push({...data,id:crypto.randomUUID?.()??`${Date.now()}-${Math.random()}`,done:false});
  if(e('view').value==='month')shownMonth=data.due.slice(0,7);
  persist();reset();e('filter').value='all';e('course-filter').value='';e('search-tasks').value='';render();e('title').focus();e('announce').textContent=old?'Cambios guardados.':'Entrega añadida.';
 });

@@ -2,7 +2,7 @@ import {priorityOf, validate} from './model.mjs';
 
 const format='ruta-de-semestre';
 export const backupLimit=2*1024*1024;
-const taskData=({id,title,course,due,done,priority})=>({id,title,course,due,done,priority});
+const taskData=({id,title,course,due,done,priority,estimate})=>({id,title,course,due,done,priority,...(estimate===undefined?{}:{estimate})});
 const byteSize=text=>new TextEncoder().encode(text).byteLength;
 export function createBackup(tasks){
  const safe=tasks.map(t=>taskData({...t,priority:priorityOf(t)}));
