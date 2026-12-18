@@ -22,3 +22,5 @@ Próximos hitos: probar lector de pantalla en Android y evaluar si una cuadrícu
 **Vista mensual:** muestra solo los días con entregas para evitar una cuadrícula estrecha en móvil. Las fechas ordenan los encabezados; el orden seleccionado rige dentro de cada día. Los botones nativos conservan el foco al navegar y la región de estado anuncia el nuevo mes. Meses vacíos sugieren cambiar el mes o los filtros. El mes visible empieza en el mes local, no se guarda y no altera el resumen, el respaldo ni la exportación semanal.
 
 **Búsqueda local:** control nativo con etiqueta junto a los filtros. El botón «Limpiar búsqueda» devuelve el foco al campo y la región de estado comunica el conteo. Las palabras deben aparecer en el título o curso combinados. Conserva la ñ y no escribe en el almacenamiento ni cambia la exportación.
+
+**Desglose semanal por curso:** Agenda semanal → fecha de la semana → detalle plegable accesible por teclado, después del total. Agrupa solo entregas pendientes sin vencer, distingue tareas sin estimar y ordena los cursos alfabéticamente. Sin pendientes, se oculta el detalle; no cambia almacenamiento, filtros ni .ics.
